@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4K+ Education — Tuition Dashboard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- jsPDF & jsPDF-AutoTable for built-in PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              DEFAULT: '#1b4332',
+              light: '#2d6a4f',
+              muted: '#d8f3dc',
+              dark: '#122e22',
+            },
+            charcoal: {
+              DEFAULT: '#1a1d1a',
+              light: '#2b2f2b',
+              muted: '#4a4f4a',
+            },
+            gold: {
+              DEFAULT: '#c9a227',
+              light: '#d4af37',
+              soft: '#fdf6e3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8faf9;
+      color: #1a1d1a;
+    }
+
+    /* Subtle mathematical grid motif */
+    .math-grid-bg {
+      background-color: #1a1d1a;
+      background-image:
+        linear-gradient(rgba(201, 162, 39, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201, 162, 39, 0.08) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f4f2; }
+    ::-webkit-scrollbar-thumb { background: #c2cbc4; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a968d; }
+
+    /* Toast animation */
+    @keyframes slideInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: slideInUp 0.22s ease-out forwards; }
+
+    /* Modal fade */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-enter { animation: fadeInScale 0.18s ease-out forwards; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col lg:flex-row">
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden bg-charcoal text-white px-4 py-3 flex items-center justify-between border-b border-charcoal-light shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-forest flex items-center justify-center border border-gold/50">
+        <span class="font-extrabold text-gold text-xs">4K+</span>
+      </div>
+      <div>
+        <div class="font-bold text-sm leading-tight">4K+ Education</div>
+        <div class="text-[11px] text-gray-400">Tuition Dashboard</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-sync-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 text-emerald-300">Connecting...</span>
+      <button id="mobile-menu-btn" class="p-2 rounded-lg hover:bg-charcoal-light text-gray-200" aria-label="Toggle Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Overlay (Mobile) -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+  <!-- Persistent Left Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-charcoal text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 border-r border-charcoal-light">
+    <!-- Brand Header with Math Grid -->
+    <div class="math-grid-bg p-5 border-b border-white/10 relative overflow-hidden">
+      <div class="absolute right-3 top-2 text-gold/15 font-serif text-3xl select-none pointer-events-none">∑π</div>
+      <div class="flex items-center gap-3 relative z-10">
+        <div class="w-10 h-10 rounded-xl bg-forest flex items-center justify-center border border-gold/60 shadow-lg shrink-0">
+          <span class="font-extrabold text-gold text-sm tracking-tight">4K+</span>
+        </div>
+        <div class="min-w-0">
+          <h1 id="sidebar-brand-name" class="font-bold text-base text-white truncate leading-tight">4K+ Education</h1>
+          <p class="text-[11px] text-gold-light/90 truncate">Tuition Management</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button data-nav="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+        <span>Overview</span>
+      </button>
+      <button data-nav="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+        <span>Students &amp; Sessions</span>
+      </button>
+      <button data-nav="calendar" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+        <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+        <span>Monthly Schedule</span>
+      </button>
+      <button data-nav="fees" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+        <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
+        <span>Fee Payments</span>
+      </button>
+      <div class="pt-3 mt-3 border-t border-white/10">
+        <button data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+          <span>Settings &amp; Backup</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Footer Tutor Badge -->
+    <div class="p-4 border-t border-white/10 bg-charcoal-light/40">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gold/20 border border-gold/50 flex items-center justify-center text-gold font-bold text-xs shrink-0">
+          4K
+        </div>
+        <div class="min-w-0">
+          <p id="sidebar-tutor-name" class="text-xs font-semibold text-white truncate">Muhammad Bismi Haziq</p>
+          <p id="sidebar-sync-text" class="text-[11px] text-emerald-400 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> Connecting...
+          </p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Column: Persistent Top Bar + Main Content -->
+  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+    <!-- Desktop Top Bar with Sync Indicator -->
+    <div class="hidden lg:flex items-center justify-between px-8 py-3 bg-white border-b border-gray-200/80 shrink-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <i data-lucide="calendar" class="w-3.5 h-3.5 text-forest"></i>
+        <span id="topbar-date-label" class="font-medium text-charcoal"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="sync-indicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Connecting...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto bg-[#f8faf9] p-4 sm:p-6 lg:p-8">
+      <div class="max-w-7xl mx-auto">
+
+        <!-- ===================================== -->
+        <!-- VIEW 1: OVERVIEW (HOME)               -->
+        <!-- ===================================== -->
+        <section id="view-overview" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-charcoal tracking-tight">Dashboard Overview</h2>
+              <p id="overview-subtitle" class="text-sm text-gray-500 mt-0.5">Live overview for current month</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openStudentModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Add Student
+              </button>
+              <button onclick="openOneOffModal(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-charcoal border border-gray-200 text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="check-square" class="w-4 h-4 text-forest"></i> Log Today's Session
+              </button>
+              <button onclick="exportFeeSummaryPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-charcoal border border-gray-200 text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="file-down" class="w-4 h-4 text-gold"></i> Monthly Invoice PDF
+              </button>
+              <button onclick="switchView('calendar')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-charcoal hover:bg-charcoal-light text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-gold-light"></i> View Calendar
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Active Students</span>
+                <div class="w-9 h-9 rounded-xl bg-forest/10 flex items-center justify-center text-forest">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-active-students" class="text-3xl font-bold text-charcoal mt-3">0</div>
+              <p id="kpi-students-sub" class="text-xs text-gray-500 mt-1">0 billable · 0 track-only</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Classes This Week</span>
+                <div class="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700">
+                  <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-classes-week" class="text-3xl font-bold text-charcoal mt-3">0</div>
+              <p id="kpi-sessions-sub" class="text-xs text-gray-500 mt-1">0 completed · 0 scheduled</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Fees Collected</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-fees-collected" class="text-3xl font-bold text-forest mt-3">RM 0</div>
+              <p class="text-xs text-gray-500 mt-1">Paid for selected month</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Fees Pending</span>
+                <div class="w-9 h-9 rounded-xl bg-gold-soft flex items-center justify-center text-gold">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-fees-pending" class="text-3xl font-bold text-charcoal mt-3">RM 0</div>
+              <p class="text-xs text-gray-500 mt-1">Unpaid &amp; pending invoices</p>
+            </div>
+          </div>
+
+          <!-- Upcoming Sessions + Mode Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-semibold text-charcoal">Upcoming Sessions (Next 7 Days)</h3>
+                  <p class="text-xs text-gray-500">Mark completed or send a quick WhatsApp reminder</p>
+                </div>
+                <button onclick="switchView('calendar')" class="text-xs font-semibold text-forest hover:text-forest-light flex items-center gap-1">
+                  Full Calendar <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="upcoming-sessions-list" class="divide-y divide-gray-100 max-h-[380px] overflow-y-auto">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 flex flex-col justify-between">
+              <div>
+                <h3 class="font-semibold text-charcoal mb-1">Mode Breakdown</h3>
+                <p class="text-xs text-gray-500 mb-5">Active students by teaching mode</p>
+                <div id="mode-breakdown-container" class="space-y-4">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+              <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                <span>Current Month View</span>
+                <span id="overview-month-badge" class="font-semibold text-forest bg-forest/10 px-2.5 py-1 rounded-full"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 2: STUDENTS & SESSIONS           -->
+        <!-- ===================================== -->
+        <section id="view-students" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-charcoal tracking-tight">Students &amp; Sessions</h2>
+              <p class="text-sm text-gray-500 mt-0.5">All edits save automatically and update the calendar &amp; fee ledger</p>
+            </div>
+            <button onclick="openStudentModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium shadow-sm transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add Student
+            </button>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col md:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="student-search" type="text" placeholder="Search student name, subject, or notes..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest" />
+            </div>
+            <select id="student-filter-mode" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="All">All Modes</option>
+              <option value="Physical">Physical</option>
+              <option value="Online">Online</option>
+              <option value="HOME">HOME</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="student-filter-billing" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="All">All Billing</option>
+              <option value="billable">Billable (4K+)</option>
+              <option value="track_only">Track Only (No Invoice)</option>
+            </select>
+          </div>
+
+          <!-- Students Table -->
+          <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-gray-50/80 border-b border-gray-200/80 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                    <th class="py-3.5 px-4">Student</th>
+                    <th class="py-3.5 px-4">Schedule</th>
+                    <th class="py-3.5 px-4">Mode</th>
+                    <th class="py-3.5 px-4">Rate (RM)</th>
+                    <th class="py-3.5 px-4">Billing</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body" class="divide-y divide-gray-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 3: MONTHLY SCHEDULE (CALENDAR)   -->
+        <!-- ===================================== -->
+        <section id="view-calendar" class="view-section hidden space-y-5">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="text-2xl font-bold text-charcoal tracking-tight">Monthly Schedule</h2>
+              <div class="inline-flex items-center bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+                <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600" title="Previous Month">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <span id="calendar-month-label" class="px-3 text-sm font-semibold text-charcoal min-w-[130px] text-center"></span>
+                <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600" title="Next Month">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <button onclick="goToToday()" class="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 shadow-sm">
+                Today
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openOneOffModal(false)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i> Add One-Off
+              </button>
+              <button onclick="exportSchedulePDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-charcoal border border-gray-200 text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="file-down" class="w-4 h-4 text-gold"></i> Schedule PDF
+              </button>
+              <button onclick="shareCurrentScheduleWhatsApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+              </button>
+              <button onclick="shareCurrentScheduleTelegram()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-charcoal hover:bg-charcoal-light text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                <i data-lucide="send" class="w-4 h-4 text-gold-light"></i> Telegram
+              </button>
+            </div>
+          </div>
+
+          <!-- Calendar Filters -->
+          <div class="bg-white rounded-2xl p-3.5 border border-gray-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <label for="calendar-student-filter" class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Student:</label>
+              <select id="calendar-student-filter" class="px-3 py-1.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 min-w-[180px]">
+                <option value="All">All Students</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-cal-mode="Physical" class="cal-mode-chip px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-forest"></span> Physical
+              </button>
+              <button data-cal-mode="Online" class="cal-mode-chip px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sky-600"></span> Online
+              </button>
+              <button data-cal-mode="HOME" class="cal-mode-chip px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-gold"></span> HOME
+              </button>
+              <button data-cal-mode="Other" class="cal-mode-chip px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-purple-600"></span> Other
+              </button>
+            </div>
+          </div>
+
+          <!-- 7-Column Calendar Grid -->
+          <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <div class="min-w-[780px]">
+                <div class="grid grid-cols-7 bg-gray-50 border-b border-gray-200 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <div class="py-2.5">Mon</div>
+                  <div class="py-2.5">Tue</div>
+                  <div class="py-2.5">Wed</div>
+                  <div class="py-2.5">Thu</div>
+                  <div class="py-2.5">Fri</div>
+                  <div class="py-2.5">Sat</div>
+                  <div class="py-2.5">Sun</div>
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 auto-rows-[minmax(112px,auto)] divide-x divide-y divide-gray-100">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 4: FEE PAYMENT TRACKER           -->
+        <!-- ===================================== -->
+        <section id="view-fees" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="text-2xl font-bold text-charcoal tracking-tight">Fee Payment Tracker</h2>
+              <div class="inline-flex items-center bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+                <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <span id="fees-month-label" class="px-3 text-sm font-semibold text-charcoal min-w-[130px] text-center"></span>
+                <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <button onclick="exportFeeSummaryPDF()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium shadow-sm transition">
+              <i data-lucide="file-down" class="w-4 h-4 text-gold-light"></i> Export Fee Summary PDF
+            </button>
+          </div>
+
+          <!-- Fee Summary KPI Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Total Billed</p>
+                <p id="fee-kpi-billed" class="text-2xl font-bold text-charcoal mt-1">RM 0</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Collected</p>
+                <p id="fee-kpi-collected" class="text-2xl font-bold text-forest mt-1">RM 0</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-forest/10 flex items-center justify-center text-forest">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Pending / Unpaid</p>
+                <p id="fee-kpi-pending" class="text-2xl font-bold text-amber-700 mt-1">RM 0</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-gold-soft flex items-center justify-center text-gold">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Billable Students Ledger -->
+          <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+              <h3 class="font-semibold text-sm text-charcoal">Billable Students (4K+ Education)</h3>
+              <span class="text-xs text-gray-500">Excludes Cancelled sessions</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-gray-50/80 border-b border-gray-200/80 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                    <th class="py-3 px-4">Student</th>
+                    <th class="py-3 px-2 text-center">Sessions</th>
+                    <th class="py-3 px-2">Rate</th>
+                    <th class="py-3 px-2">Discount</th>
+                    <th class="py-3 px-2">Total Due</th>
+                    <th class="py-3 px-2">Status</th>
+                    <th class="py-3 px-2">Payment Date</th>
+                    <th class="py-3 px-2">Method</th>
+                    <th class="py-3 px-2">Notes</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fees-table-body" class="divide-y divide-gray-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Track Only (HOME) Section -->
+          <div class="bg-white rounded-2xl border border-gold/30 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 bg-gold-soft/50 border-b border-gold/20 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <i data-lucide="home" class="w-4 h-4 text-gold"></i>
+                <h3 class="font-semibold text-sm text-charcoal">Track Only — No Invoice (HOME)</h3>
+              </div>
+              <span class="text-[11px] font-medium text-amber-800 bg-white/80 px-2 py-0.5 rounded-full border border-gold/30">Excluded from RM totals</span>
+            </div>
+            <div id="fees-track-only-body" class="divide-y divide-gray-100 text-sm">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 5: SETTINGS & BACKUP             -->
+        <!-- ===================================== -->
+        <section id="view-settings" class="view-section hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-charcoal tracking-tight">Settings &amp; Backup</h2>
+            <p class="text-sm text-gray-500 mt-0.5">All details are editable and saved permanently to cloud storage</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Brand & Payment Details -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-4">
+              <div class="flex items-center gap-2 pb-2 border-b border-gray-100">
+                <i data-lucide="landmark" class="w-5 h-5 text-forest"></i>
+                <h3 class="font-semibold text-charcoal">Brand &amp; Payment Details</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Business Name</label>
+                  <input id="set-business-name" type="text" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Tutor Name</label>
+                  <input id="set-tutor-name" type="text" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Tutor Phone / WhatsApp</label>
+                  <input id="set-tutor-phone" type="text" placeholder="e.g. 60123456789" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Bank Name</label>
+                  <input id="set-bank-name" type="text" placeholder="e.g. Maybank / CIMB / Bank Islam" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Account Number</label>
+                  <input id="set-account-number" type="text" placeholder="Enter your account number" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Account Holder Name</label>
+                  <input id="set-account-holder" type="text" placeholder="Enter account holder name" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">DuitNow / Payment Note</label>
+                  <input id="set-payment-note" type="text" placeholder="e.g. DuitNow available — please share receipt via WhatsApp" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+              </div>
+              <button onclick="window.saveSettings()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium transition">
+                <i data-lucide="save" class="w-4 h-4"></i> Save Payment Details
+              </button>
+            </div>
+
+            <!-- Telegram Integration -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-4">
+              <div class="flex items-center gap-2 pb-2 border-b border-gray-100">
+                <i data-lucide="send" class="w-5 h-5 text-gold"></i>
+                <h3 class="font-semibold text-charcoal">Telegram Bot Integration</h3>
+              </div>
+              <p class="text-xs text-gray-500">Create a bot via <strong>@BotFather</strong> on Telegram, copy the token, and enter your Chat ID to push schedules &amp; summaries straight to your Telegram.</p>
+              <div class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Bot Token</label>
+                  <input id="set-tg-token" type="password" placeholder="123456789:ABCdefGHIjklMNO..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Chat ID</label>
+                  <input id="set-tg-chat-id" type="text" placeholder="e.g. 987654321" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button onclick="window.saveSettings()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium transition">
+                  <i data-lucide="save" class="w-4 h-4"></i> Save Telegram
+                </button>
+                <button onclick="window.testTelegramConnection()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-charcoal hover:bg-charcoal-light text-white text-sm font-medium transition">
+                  <i data-lucide="zap" class="w-4 h-4 text-gold-light"></i> Test Connection
+                </button>
+              </div>
+            </div>
+
+            <!-- WhatsApp Message Templates -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-4">
+              <div class="flex items-center gap-2 pb-2 border-b border-gray-100">
+                <i data-lucide="message-circle" class="w-5 h-5 text-emerald-600"></i>
+                <h3 class="font-semibold text-charcoal">WhatsApp Message Templates</h3>
+              </div>
+              <p class="text-xs text-gray-500">Available placeholders: <code class="bg-gray-100 px-1 rounded">{student}</code>, <code class="bg-gray-100 px-1 rounded">{month}</code>, <code class="bg-gray-100 px-1 rounded">{sessions}</code>, <code class="bg-gray-100 px-1 rounded">{total}</code>, <code class="bg-gray-100 px-1 rounded">{payment_info}</code></p>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Schedule Reminder Template</label>
+                  <textarea id="set-wa-schedule" rows="3" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Fee Invoice Template</label>
+                  <textarea id="set-wa-invoice" rows="4" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20"></textarea>
+                </div>
+              </div>
+              <button onclick="window.saveSettings()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium transition">
+                <i data-lucide="save" class="w-4 h-4"></i> Save Templates
+              </button>
+            </div>
+
+            <!-- Data Backup & Restore -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-4">
+              <div class="flex items-center gap-2 pb-2 border-b border-gray-100">
+                <i data-lucide="database" class="w-5 h-5 text-forest"></i>
+                <h3 class="font-semibold text-charcoal">Data Backup &amp; Export</h3>
+              </div>
+              <p class="text-xs text-gray-500">All your data is saved permanently in the cloud. You can also export a JSON backup anytime for extra peace of mind.</p>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button onclick="window.exportBackupJSON()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium transition">
+                  <i data-lucide="download" class="w-4 h-4"></i> Export Backup (.json)
+                </button>
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-gray-50 text-charcoal border border-gray-200 text-sm font-medium cursor-pointer transition">
+                  <i data-lucide="upload" class="w-4 h-4 text-forest"></i> Import Backup (.json)
+                  <input id="import-json-input" type="file" accept=".json" class="hidden" onchange="window.importBackupJSON(event)" />
+                </label>
+                <button onclick="window.openResetConfirmModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-medium transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Initial Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODAL: ADD / EDIT STUDENT             -->
+  <!-- ===================================== -->
+  <div id="student-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="modal-enter bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-6 py-4 bg-charcoal text-white flex items-center justify-between">
+        <h3 id="student-modal-title" class="font-semibold text-base">Add New Student</h3>
+        <button onclick="window.closeModal('student-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="student-form" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="stu-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Student Name *</label>
+            <input id="stu-name" required type="text" placeholder="e.g. Raina" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Parent / Guardian Name</label>
+            <input id="stu-parent" type="text" placeholder="Optional" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">WhatsApp / Phone</label>
+            <input id="stu-phone" type="text" placeholder="e.g. 60123456789" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Subject</label>
+            <input id="stu-subject" type="text" placeholder="e.g. Mathematics" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Mode *</label>
+            <select id="stu-mode" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="Physical">Physical</option>
+              <option value="Online">Online</option>
+              <option value="HOME">HOME</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Recurring Day *</label>
+            <select id="stu-day" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+              <option value="0">Sunday</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Time *</label>
+            <input id="stu-time" required type="time" value="16:00" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Duration (minutes)</label>
+            <input id="stu-duration" type="number" min="15" step="15" value="60" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Rate per Session (RM)</label>
+            <input id="stu-rate" type="number" min="0" step="1" value="80" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Billing Type</label>
+            <select id="stu-billing" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="billable">Billable (4K+ Education)</option>
+              <option value="track_only">Track Only / No Invoice (HOME)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+            <select id="stu-status" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+              <option value="Active">Active</option>
+              <option value="Paused">Paused</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Location / Notes</label>
+            <input id="stu-notes" type="text" placeholder="e.g. HOME Bandar Sri Permaisuri, Google Meet link, etc." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="window.closeModal('student-modal')" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium shadow-sm">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODAL: SESSION EDITOR (QUICK)         -->
+  <!-- ===================================== -->
+  <div id="session-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="modal-enter bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-charcoal text-white flex items-center justify-between">
+        <div>
+          <h3 id="session-modal-title" class="font-semibold text-base">Edit Session</h3>
+          <p id="session-modal-sub" class="text-xs text-gray-400"></p>
+        </div>
+        <button onclick="window.closeModal('session-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="session-form" class="p-6 space-y-4">
+        <input type="hidden" id="ses-student-id" />
+        <input type="hidden" id="ses-orig-date" />
+        <input type="hidden" id="ses-is-oneoff" />
+        <input type="hidden" id="ses-oneoff-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+          <select id="ses-status" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Date (Reschedule)</label>
+            <input id="ses-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Time</label>
+            <input id="ses-time" type="time" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Session Notes</label>
+          <input id="ses-notes" type="text" placeholder="e.g. Chapter 4 exercises / Replacement" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+          <button id="ses-delete-btn" type="button" onclick="window.deleteSessionOverrideOrOneOff()" class="text-xs font-semibold text-red-600 hover:text-red-700 hidden">
+            Remove / Reset
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="window.closeModal('session-modal')" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium shadow-sm">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODAL: ADD ONE-OFF / LOG SESSION      -->
+  <!-- ===================================== -->
+  <div id="oneoff-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="modal-enter bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-charcoal text-white flex items-center justify-between">
+        <h3 id="oneoff-modal-title" class="font-semibold text-base">Add One-Off / Replacement Class</h3>
+        <button onclick="window.closeModal('oneoff-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="oneoff-form" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Student *</label>
+          <select id="oneoff-student-id" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Date *</label>
+            <input id="oneoff-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Time *</label>
+            <input id="oneoff-time" type="time" required value="16:00" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+          <select id="oneoff-status" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest/20">
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Notes</label>
+          <input id="oneoff-notes" type="text" placeholder="e.g. Replacement class / Topic covered" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest/20" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="window.closeModal('oneoff-modal')" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-sm font-medium shadow-sm">Save Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODAL: RESET CONFIRMATION             -->
+  <!-- ===================================== -->
+  <div id="reset-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="modal-enter bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 space-y-4">
+      <div class="w-11 h-11 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <div class="text-center">
+        <h3 class="font-bold text-charcoal text-lg">Reset Initial Data?</h3>
+        <p class="text-xs text-gray-500 mt-1">This will restore the 5 initial classes and clear custom payment logs in cloud storage. Export a JSON backup first if needed.</p>
+      </div>
+      <div class="flex gap-2 justify-center pt-2">
+        <button onclick="window.closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+        <button onclick="window.resetDemoData()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION LOGIC + FIREBASE PERSISTENCE                                  -->
+  <!-- ========================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    // =========================================================================
+    // DEFAULT STATE (Pre-populated ONLY when cloud database is completely empty)
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        students: [
+          {
+            id: 'stu_raina', name: 'Raina', parent: '', phone: '', subject: 'Tuition',
+            day: 1, time: '16:00', duration: 60, mode: 'Physical', rate: 80,
+            billing: 'billable', status: 'Active', notes: ''
+          },
+          {
+            id: 'stu_raisa_mika', name: 'Raisa & Mika', parent: '', phone: '', subject: 'Tuition',
+            day: 6, time: '09:00', duration: 60, mode: 'Physical', rate: 180,
+            billing: 'billable', status: 'Active', notes: ''
+          },
+          {
+            id: 'stu_maura', name: 'Maura', parent: '', phone: '', subject: 'Tuition',
+            day: 4, time: '16:00', duration: 60, mode: 'Physical', rate: 100,
+            billing: 'billable', status: 'Active', notes: ''
+          },
+          {
+            id: 'stu_syahirah', name: 'Syahirah', parent: '', phone: '', subject: 'Tuition',
+            day: 0, time: '20:00', duration: 60, mode: 'Online', rate: 80,
+            billing: 'billable', status: 'Active', notes: ''
+          },
+          {
+            id: 'stu_keashaav_dharshaan', name: 'Keashaav & Dharshaan', parent: '', phone: '', subject: 'Tuition',
+            day: 1, time: '19:30', duration: 60, mode: 'Online', rate: 170,
+            billing: 'billable', status: 'Active', notes: ''
+          }
+        ],
+        sessionOverrides: {},
+        oneOffSessions: [],
+        payments: {},
+        settings: {
+          businessName: '4K+ Education',
+          tutorName: 'Muhammad Bismi Haziq',
+          tutorPhone: '',
+          bankName: '',
+          accountNumber: '',
+          accountHolder: '',
+          paymentNote: 'DuitNow / Bank Transfer accepted. Please share payment receipt after transfer.',
+          telegramToken: '',
+          telegramChatId: '',
+          waScheduleTemplate: 'Assalamualaikum / Hi! Reminder for {student}\'s upcoming tuition schedule for {month}:\n{sessions}\n\nThank you! — 4K+ Education',
+          waInvoiceTemplate: 'Assalamualaikum / Hi! Here is the tuition fee summary for {student} ({month}):\n\n{sessions}\n\nTotal Due: RM {total}\n{payment_info}\n\nThank you! — 4K+ Education'
+        }
+      };
+    }
+
+    let state = getDefaultState();
+    let currentView = 'overview';
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    let calendarModes = { Physical: true, Online: true, HOME: true, Other: true };
+
+    // Firebase handles
+    let db = null;
+    let auth = null;
+    let user = null;
+    let stateDocRef = null;
+    let isReady = false;
+
+    // =========================================================================
+    // SYNC INDICATOR UI
+    // =========================================================================
+    function setSyncStatus(status, label) {
+      const topEl = document.getElementById('sync-indicator');
+      const mobEl = document.getElementById('mobile-sync-badge');
+      const sideEl = document.getElementById('sidebar-sync-text');
+
+      if (status === 'saved') {
+        if (topEl) {
+          topEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition-colors';
+          topEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${label || 'Saved ✓'}</span>`;
+        }
+        if (mobEl) {
+          mobEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+          mobEl.textContent = label || 'Saved ✓';
+        }
+        if (sideEl) sideEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> ${label || 'Saved ✓'}`;
+      } else if (status === 'saving') {
+        if (topEl) {
+          topEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition-colors';
+          topEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span><span>Saving...</span>`;
+        }
+        if (mobEl) {
+          mobEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200';
+          mobEl.textContent = 'Saving...';
+        }
+        if (sideEl) sideEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block"></span> Saving...`;
+      } else {
+        if (topEl) {
+          topEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 transition-colors';
+          topEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span><span>${label || 'Sync Error'}</span>`;
+        }
+        if (mobEl) {
+          mobEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-red-500/20 text-red-200';
+          mobEl.textContent = label || 'Sync Error';
+        }
+        if (sideEl) sideEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span> ${label || 'Sync Error'}`;
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZE FIREBASE & LOAD PERSISTENT DATA
+    // =========================================================================
+    async function initCloudStorage() {
+      try {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : '4k-education-dashboard';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+          ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+          : null;
+
+        if (!firebaseConfig) {
+          throw new Error('Firebase config not available.');
+        }
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        user = auth.currentUser;
+        if (!user) throw new Error('Authentication failed.');
+
+        // RULE 1: Strict private user path
+        stateDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'dashboard', 'state');
+
+        const snap = await getDoc(stateDocRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          const def = getDefaultState();
+          state = {
+            ...def,
+            ...data,
+            settings: { ...def.settings, ...(data.settings || {}) }
+          };
+          setSyncStatus('saved', 'Saved ✓');
+        } else {
+          // Database is completely empty: pre-populate initial 5 classes and save
+          state = getDefaultState();
+          await setDoc(stateDocRef, state);
+          setSyncStatus('saved', 'Saved ✓');
+        }
+
+        isReady = true;
+        renderAll();
+      } catch (err) {
+        console.error('Storage init error:', err);
+        setSyncStatus('error', 'Offline');
+        showToast('Could not connect to cloud storage. Check connection.', 'error');
+        isReady = true;
+        renderAll();
+      }
+    }
+
+    async function saveState() {
+      if (!user || !stateDocRef) {
+        setSyncStatus('error', 'Not synced');
+        return;
+      }
+      setSyncStatus('saving');
+      try {
+        await setDoc(stateDocRef, {
+          ...state,
+          updatedAt: new Date().toISOString()
+        });
+        setSyncStatus('saved', 'Saved ✓');
+      } catch (err) {
+        console.error('Save error:', err);
+        setSyncStatus('error', 'Save failed');
+        showToast('Failed to save changes. Please retry.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function monthKey(y = currentYear, m = currentMonth) {
+      return `${y}-${String(m + 1).padStart(2, '0')}`;
+    }
+
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${MONTH_NAMES[m - 1].slice(0, 3)} ${y}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function modeBadgeClasses(mode) {
+      if (mode === 'Physical') return 'bg-forest/10 text-forest border-forest/20';
+      if (mode === 'Online') return 'bg-sky-50 text-sky-700 border-sky-200';
+      if (mode === 'HOME') return 'bg-gold-soft text-amber-800 border-gold/40';
+      return 'bg-purple-50 text-purple-700 border-purple-200';
+    }
+
+    function pillClasses(mode, status) {
+      if (status === 'Cancelled') return 'bg-gray-100 text-gray-400 border-gray-200 line-through';
+      if (mode === 'Physical') return 'bg-forest text-white border-forest-dark';
+      if (mode === 'Online') return 'bg-sky-700 text-white border-sky-800';
+      if (mode === 'HOME') return 'bg-gold text-white border-amber-600';
+      return 'bg-purple-700 text-white border-purple-800';
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'warning'
+        ? 'bg-amber-600 text-white'
+        : 'bg-charcoal text-white border border-gold/40';
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 ${colors}`;
+      const icon = type === 'error' ? 'alert-circle' : type === 'warning' ? 'info' : 'check-circle-2';
+      toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.2s'; setTimeout(() => toast.remove(), 220); }, 3200);
+    }
+
+    function getPaymentInfoText() {
+      const s = state.settings;
+      const parts = [];
+      if (s.bankName) parts.push(`Bank: ${s.bankName}`);
+      if (s.accountNumber) parts.push(`Acc No: ${s.accountNumber}`);
+      if (s.accountHolder) parts.push(`Name: ${s.accountHolder}`);
+      if (s.paymentNote) parts.push(s.paymentNote);
+      return parts.length ? parts.join('\n') : '(Payment details can be added in Settings)';
+    }
+
+    // =========================================================================
+    // SESSION GENERATION ENGINE
+    // =========================================================================
+    function generateSessionsForMonth(year, month) {
+      const sessions = [];
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+
+      state.students.filter(stu => stu.status === 'Active').forEach(stu => {
+        for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
+          if (d.getDay() === Number(stu.day)) {
+            const origDate = formatDateISO(d);
+            const ovKey = `${stu.id}_${origDate}`;
+            const ov = state.sessionOverrides[ovKey];
+            const finalDate = ov?.date || origDate;
+            sessions.push({
+              studentId: stu.id,
+              studentName: stu.name,
+              mode: stu.mode,
+              rate: Number(stu.rate) || 0,
+              billing: stu.billing,
+              origDate,
+              date: finalDate,
+              time: ov?.time || stu.time,
+              status: ov?.status || 'Scheduled',
+              notes: ov?.notes || stu.notes || '',
+              isOneOff: false,
+              hasOverride: !!ov
+            });
+          }
+        }
+      });
+
+      const targetMK = monthKey(year, month);
+      state.oneOffSessions.forEach(oo => {
+        const stu = state.students.find(s => s.id === oo.studentId);
+        if (!stu) return;
+        if (oo.date.startsWith(targetMK)) {
+          sessions.push({
+            id: oo.id,
+            studentId: stu.id,
+            studentName: stu.name,
+            mode: stu.mode,
+            rate: Number(stu.rate) || 0,
+            billing: stu.billing,
+            origDate: oo.date,
+            date: oo.date,
+            time: oo.time,
+            status: oo.status || 'Scheduled',
+            notes: oo.notes || 'One-Off',
+            isOneOff: true,
+            hasOverride: false
+          });
+        }
+      });
+
+      sessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      return sessions;
+    }
+
+    function getFeeRecord(studentId, mKey = monthKey()) {
+      const key = `${mKey}_${studentId}`;
+      if (!state.payments[key]) {
+        state.payments[key] = { discount: 0, status: 'Unpaid', paymentDate: '', method: 'DuitNow QR', notes: '' };
+      }
+      return state.payments[key];
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${view}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ${
+          isActive ? 'bg-forest text-white shadow-sm' : 'text-gray-300 hover:bg-charcoal-light hover:text-white'
+        }`;
+      });
+
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+      renderAll();
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderAll();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById('sidebar-brand-name').textContent = state.settings.businessName || '4K+ Education';
+      document.getElementById('sidebar-tutor-name').textContent = state.settings.tutorName || 'Tutor';
+
+      const todayStr = new Date().toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const topDate = document.getElementById('topbar-date-label');
+      if (topDate) topDate.textContent = todayStr;
+
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      document.getElementById('calendar-month-label').textContent = mLabel;
+      document.getElementById('fees-month-label').textContent = mLabel;
+      document.getElementById('overview-month-badge').textContent = mLabel;
+      document.getElementById('overview-subtitle').textContent = `Live overview for ${mLabel}`;
+
+      populateStudentDropdowns();
+      renderOverview();
+      renderStudentsTable();
+      renderCalendar();
+      renderFees();
+      renderSettingsForm();
+      lucide.createIcons();
+    }
+
+    function populateStudentDropdowns() {
+      const calSelect = document.getElementById('calendar-student-filter');
+      const prevCal = calSelect.value;
+      calSelect.innerHTML = `<option value="All">All Students</option>` +
+        state.students.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.mode})</option>`).join('');
+      if ([...calSelect.options].some(o => o.value === prevCal)) calSelect.value = prevCal;
+
+      const ooSelect = document.getElementById('oneoff-student-id');
+      ooSelect.innerHTML = state.students.map(s => `<option value="${s.id}">${escapeHtml(s.name)} — ${s.mode}</option>`).join('');
+    }
+
+    // =========================================================================
+    // RENDER: OVERVIEW
+    // =========================================================================
+    function renderOverview() {
+      const activeStudents = state.students.filter(s => s.status === 'Active');
+      const billableCount = activeStudents.filter(s => s.billing === 'billable').length;
+      const trackCount = activeStudents.length - billableCount;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth);
+      const completed = sessions.filter(s => s.status === 'Completed').length;
+      const scheduled = sessions.filter(s => s.status === 'Scheduled').length;
+
+      // Classes this week (Mon–Sun)
+      const now = new Date();
+      now.setHours(0,0,0,0);
+      const dayOfWeek = (now.getDay() + 6) % 7; // Mon=0..Sun=6
+      const weekStart = new Date(now); weekStart.setDate(now.getDate() - dayOfWeek);
+      const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6);
+      const wsIso = formatDateISO(weekStart);
+      const weIso = formatDateISO(weekEnd);
+      const weekPool = [...generateSessionsForMonth(weekStart.getFullYear(), weekStart.getMonth())];
+      if (weekEnd.getMonth() !== weekStart.getMonth()) {
+        weekPool.push(...generateSessionsForMonth(weekEnd.getFullYear(), weekEnd.getMonth()));
+      }
+      const classesThisWeek = weekPool.filter(s => s.date >= wsIso && s.date <= weIso && s.status !== 'Cancelled').length;
+
+      const mk = monthKey();
+      let collected = 0, pending = 0;
+      state.students.filter(s => s.billing === 'billable').forEach(stu => {
+        const stuSessions = sessions.filter(s => s.studentId === stu.id && s.status !== 'Cancelled');
+        if (stuSessions.length === 0) return;
+        const rec = getFeeRecord(stu.id, mk);
+        const total = Math.max(0, (stuSessions.length * Number(stu.rate || 0)) - Number(rec.discount || 0));
+        if (rec.status === 'Paid') collected += total;
+        else pending += total;
+      });
+
+      document.getElementById('kpi-active-students').textContent = activeStudents.length;
+      document.getElementById('kpi-students-sub').textContent = `${billableCount} billable · ${trackCount} track-only`;
+      document.getElementById('kpi-classes-week').textContent = classesThisWeek;
+      document.getElementById('kpi-sessions-sub').textContent = `${completed} completed · ${scheduled} scheduled (month)`;
+      document.getElementById('kpi-fees-collected').textContent = `RM ${collected.toLocaleString()}`;
+      document.getElementById('kpi-fees-pending').textContent = `RM ${pending.toLocaleString()}`;
+
+      // Upcoming 7 days
+      const in7 = new Date(now); in7.setDate(in7.getDate() + 7);
+      const combined = [...generateSessionsForMonth(now.getFullYear(), now.getMonth())];
+      if (in7.getMonth() !== now.getMonth()) {
+        combined.push(...generateSessionsForMonth(in7.getFullYear(), in7.getMonth()));
+      }
+      const todayIso = formatDateISO(now);
+      const in7Iso = formatDateISO(in7);
+      const upcoming = combined.filter(s => s.date >= todayIso && s.date <= in7Iso && s.status !== 'Cancelled')
+        .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+
+      const listEl = document.getElementById('upcoming-sessions-list');
+      if (!upcoming.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-sm text-gray-400">No upcoming sessions in the next 7 days.</div>`;
+      } else {
+        listEl.innerHTML = upcoming.map(s => {
+          const isDone = s.status === 'Completed';
+          return `
+            <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-center w-12 py-1 rounded-xl bg-gray-100 shrink-0">
+                  <div class="text-[10px] font-bold uppercase text-gray-500">${DAY_NAMES[new Date(s.date + 'T00:00:00').getDay()]}</div>
+                  <div class="text-sm font-bold text-charcoal leading-tight">${s.date.slice(8)}</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-sm text-charcoal truncate ${isDone ? 'line-through text-gray-400' : ''}">${escapeHtml(s.studentName)}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${modeBadgeClasses(s.mode)}">${s.mode}</span>
+                  </div>
+                  <div class="text-xs text-gray-500 mt-0.5">${s.time} · ${isDone ? '<span class="text-emerald-600 font-medium">Completed</span>' : 'Scheduled'}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!isDone ? `<button onclick="window.quickMarkCompleted('${s.studentId}','${s.origDate}',${s.isOneOff},'${s.id || ''}')" title="Mark Completed" class="p-2 rounded-lg bg-forest/10 hover:bg-forest text-forest hover:text-white transition"><i data-lucide="check" class="w-4 h-4"></i></button>` : ''}
+                <button onclick="window.sendQuickSessionWhatsApp('${s.studentId}','${s.date}','${s.time}')" title="WhatsApp Reminder" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const totalActive = Math.max(1, activeStudents.length);
+      const modes = [
+        { label: 'Physical', count: activeStudents.filter(s => s.mode === 'Physical').length, bar: 'bg-forest' },
+        { label: 'Online', count: activeStudents.filter(s => s.mode === 'Online').length, bar: 'bg-sky-600' },
+        { label: 'HOME (Track Only)', count: activeStudents.filter(s => s.mode === 'HOME').length, bar: 'bg-gold' },
+        { label: 'Other', count: activeStudents.filter(s => s.mode === 'Other').length, bar: 'bg-purple-600' }
+      ];
+      document.getElementById('mode-breakdown-container').innerHTML = modes.map(m => {
+        const pct = Math.round((m.count / totalActive) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1.5">
+              <span class="text-charcoal">${m.label}</span>
+              <span class="text-gray-500">${m.count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full ${m.bar} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER: STUDENTS TABLE
+    // =========================================================================
+    function renderStudentsTable() {
+      const q = (document.getElementById('student-search').value || '').toLowerCase();
+      const fMode = document.getElementById('student-filter-mode').value;
+      const fBill = document.getElementById('student-filter-billing').value;
+
+      const filtered = state.students.filter(s => {
+        const matchQ = !q || s.name.toLowerCase().includes(q) || (s.subject || '').toLowerCase().includes(q) || (s.notes || '').toLowerCase().includes(q);
+        const matchM = fMode === 'All' || s.mode === fMode;
+        const matchB = fBill === 'All' || s.billing === fBill;
+        return matchQ && matchM && matchB;
+      });
+
+      const tbody = document.getElementById('students-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-400">No students match your filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-gray-50/70 transition">
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-charcoal">${escapeHtml(s.name)}</div>
+            <div class="text-xs text-gray-500">${escapeHtml(s.subject || 'Tuition')}${s.notes ? ' · ' + escapeHtml(s.notes) : ''}</div>
+          </td>
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <div class="font-medium text-charcoal">${DAY_NAMES[s.day]}, ${s.time}</div>
+            <div class="text-xs text-gray-500">${s.duration || 60} min</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="inline-flex text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${modeBadgeClasses(s.mode)}">${s.mode}</span>
+          </td>
+          <td class="py-3.5 px-4 font-semibold text-charcoal">
+            ${s.billing === 'track_only' ? '<span class="text-gray-400">—</span>' : `RM ${Number(s.rate || 0)}`}
+          </td>
+          <td class="py-3.5 px-4">
+            ${s.billing === 'billable'
+              ? '<span class="text-[11px] font-semibold text-forest bg-forest/10 px-2 py-0.5 rounded-full">Billable (4K+)</span>'
+              : '<span class="text-[11px] font-semibold text-amber-800 bg-gold-soft px-2 py-0.5 rounded-full border border-gold/30">Track Only</span>'}
+          </td>
+          <td class="py-3.5 px-4">
+            <button onclick="window.toggleStudentStatus('${s.id}')" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition ${
+              s.status === 'Active' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            }">${s.status}</button>
+          </td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="window.viewStudentSchedule('${s.id}')" title="View Schedule" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600"><i data-lucide="calendar" class="w-4 h-4"></i></button>
+              <button onclick="window.shareStudentScheduleWhatsApp('${s.id}')" title="WhatsApp Schedule" class="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-700"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+              <button onclick="window.openStudentModal('${s.id}')" title="Edit" class="p-1.5 rounded-lg hover:bg-forest/10 text-forest"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="window.deleteStudent('${s.id}')" title="Delete" class="p-1.5 rounded-lg hover:bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // RENDER: MONTHLY CALENDAR
+    // =========================================================================
+    function renderCalendar() {
+      document.querySelectorAll('.cal-mode-chip').forEach(btn => {
+        const mode = btn.dataset.calMode;
+        const active = calendarModes[mode];
+        btn.className = `cal-mode-chip px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 ${
+          active ? 'bg-white border-gray-300 text-charcoal shadow-sm' : 'bg-gray-50 border-gray-200 text-gray-400 opacity-60'
+        }`;
+      });
+
+      const studentFilter = document.getElementById('calendar-student-filter').value;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => {
+        if (!calendarModes[s.mode]) return false;
+        if (studentFilter !== 'All' && s.studentId !== studentFilter) return false;
+        return true;
+      });
+
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const todayIso = formatDateISO(new Date());
+
+      let html = '';
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="bg-gray-50/60 p-2 min-h-[112px]"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateIso = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const daySessions = sessions.filter(s => s.date === dateIso);
+        const isToday = dateIso === todayIso;
+
+        html += `
+          <div class="p-2 min-h-[112px] bg-white hover:bg-gray-50/50 transition flex flex-col gap-1">
+            <div class="flex items-center justify-between mb-0.5">
+              <span class="text-xs font-semibold ${isToday ? 'w-6 h-6 rounded-full bg-forest text-white flex items-center justify-center' : 'text-gray-600'}">${day}</span>
+              ${daySessions.length ? `<span class="text-[10px] text-gray-400 font-medium">${daySessions.length}</span>` : ''}
+            </div>
+            <div class="flex flex-col gap-1">
+              ${daySessions.map(s => `
+                <button onclick="window.openSessionModal('${s.studentId}','${s.origDate}',${s.isOneOff},'${s.id || ''}')"
+                  class="text-left w-full px-1.5 py-1 rounded-lg border text-[11px] leading-tight transition hover:opacity-90 ${pillClasses(s.mode, s.status)}">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-semibold truncate">${escapeHtml(s.studentName)}</span>
+                    ${s.status === 'Completed' ? '<span class="shrink-0">✓</span>' : ''}
+                  </div>
+                  <div class="text-[10px] opacity-90">${s.time}${s.isOneOff ? ' · Extra' : ''}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const totalCells = startOffset + daysInMonth;
+      const remainder = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for (let i = 0; i < remainder; i++) {
+        html += `<div class="bg-gray-50/60 p-2 min-h-[112px]"></div>`;
+      }
+
+      document.getElementById('calendar-grid').innerHTML = html;
+    }
+
+    // =========================================================================
+    // RENDER: FEE PAYMENT TRACKER
+    // =========================================================================
+    function renderFees() {
+      const mk = monthKey();
+      const sessions = generateSessionsForMonth(currentYear, currentMonth);
+      let totalBilled = 0, totalCollected = 0, totalPending = 0;
+
+      const billableStudents = state.students.filter(s => s.billing === 'billable');
+      const trackOnlyStudents = state.students.filter(s => s.billing === 'track_only');
+
+      const tbody = document.getElementById('fees-table-body');
+      if (!billableStudents.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-gray-400">No billable students yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = billableStudents.map(stu => {
+          const stuSessions = sessions.filter(s => s.studentId === stu.id && s.status !== 'Cancelled');
+          const count = stuSessions.length;
+          const rate = Number(stu.rate || 0);
+          const rec = getFeeRecord(stu.id, mk);
+          const due = Math.max(0, (count * rate) - Number(rec.discount || 0));
+
+          totalBilled += due;
+          if (rec.status === 'Paid') totalCollected += due;
+          else totalPending += due;
+
+          const statusStyle = rec.status === 'Paid'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : rec.status === 'Pending'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-red-50 text-red-700 border-red-200';
+
+          return `
+            <tr class="hover:bg-gray-50/70 transition">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-charcoal">${escapeHtml(stu.name)}</div>
+                <div class="text-[11px] text-gray-500">${stu.mode} · ${stu.status}</div>
+              </td>
+              <td class="py-3 px-2 text-center font-semibold">${count}</td>
+              <td class="py-3 px-2 whitespace-nowrap text-gray-600">RM ${rate}</td>
+              <td class="py-3 px-2">
+                <input type="number" min="0" value="${rec.discount || 0}"
+                  onchange="window.updateFeeField('${stu.id}','discount',this.value)"
+                  class="w-16 px-2 py-1 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-forest/20" />
+              </td>
+              <td class="py-3 px-2 font-bold text-charcoal whitespace-nowrap">RM ${due.toLocaleString()}</td>
+              <td class="py-3 px-2">
+                <select onchange="window.updateFeeField('${stu.id}','status',this.value)"
+                  class="px-2 py-1 rounded-lg border text-xs font-semibold focus:outline-none ${statusStyle}">
+                  <option value="Unpaid" ${rec.status === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
+                  <option value="Pending" ${rec.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="Paid" ${rec.status === 'Paid' ? 'selected' : ''}>Paid</option>
+                </select>
+              </td>
+              <td class="py-3 px-2">
+                <input type="date" value="${rec.paymentDate || ''}"
+                  onchange="window.updateFeeField('${stu.id}','paymentDate',this.value)"
+                  class="px-2 py-1 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-forest/20" />
+              </td>
+              <td class="py-3 px-2">
+                <select onchange="window.updateFeeField('${stu.id}','method',this.value)"
+                  class="px-2 py-1 rounded-lg border border-gray-200 text-xs bg-white focus:outline-none">
+                  <option value="DuitNow QR" ${rec.method === 'DuitNow QR' ? 'selected' : ''}>DuitNow QR</option>
+                  <option value="Bank Transfer" ${rec.method === 'Bank Transfer' ? 'selected' : ''}>Bank Transfer</option>
+                  <option value="Cash" ${rec.method === 'Cash' ? 'selected' : ''}>Cash</option>
+                </select>
+              </td>
+              <td class="py-3 px-2">
+                <input type="text" value="${escapeHtml(rec.notes || '')}" placeholder="Notes..."
+                  onchange="window.updateFeeField('${stu.id}','notes',this.value)"
+                  class="w-24 px-2 py-1 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-forest/20" />
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button onclick="window.exportInvoicePDF('${stu.id}')" title="Invoice PDF" class="p-1.5 rounded-lg hover:bg-gold-soft text-gold"><i data-lucide="file-text" class="w-4 h-4"></i></button>
+                  <button onclick="window.shareInvoiceWhatsApp('${stu.id}')" title="Send WhatsApp" class="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-700"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+                  <button onclick="window.shareInvoiceTelegram('${stu.id}')" title="Send Telegram" class="p-1.5 rounded-lg hover:bg-gray-100 text-charcoal"><i data-lucide="send" class="w-4 h-4"></i></button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('fee-kpi-billed').textContent = `RM ${totalBilled.toLocaleString()}`;
+      document.getElementById('fee-kpi-collected').textContent = `RM ${totalCollected.toLocaleString()}`;
+      document.getElementById('fee-kpi-pending').textContent = `RM ${totalPending.toLocaleString()}`;
+
+      const trackEl = document.getElementById('fees-track-only-body');
+      if (!trackOnlyStudents.length) {
+        trackEl.innerHTML = `<div class="p-4 text-xs text-gray-400">No track-only (HOME) students added yet. You can add them anytime under Students &amp; Sessions.</div>`;
+      } else {
+        trackEl.innerHTML = trackOnlyStudents.map(stu => {
+          const count = sessions.filter(s => s.studentId === stu.id && s.status !== 'Cancelled').length;
+          return `
+            <div class="px-5 py-3 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-charcoal text-sm">${escapeHtml(stu.name)}</div>
+                <div class="text-xs text-gray-500">${escapeHtml(stu.notes || 'HOME')} · ${DAY_NAMES[stu.day]}, ${stu.time}</div>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold text-amber-800">${count} session${count === 1 ? '' : 's'} this month</span>
+                <div class="text-[11px] text-gray-400">No invoice generated</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function updateFeeField(studentId, field, value) {
+      const rec = getFeeRecord(studentId, monthKey());
+      rec[field] = field === 'discount' ? (Number(value) || 0) : value;
+      if (field === 'status' && value === 'Paid' && !rec.paymentDate) {
+        rec.paymentDate = formatDateISO(new Date());
+      }
+      await saveState();
+      renderOverview();
+      renderFees();
+      lucide.createIcons();
+      showToast('Fee record saved');
+    }
+
+    // =========================================================================
+    // MODALS
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openStudentModal(studentId = null) {
+      const form = document.getElementById('student-form');
+      form.reset();
+      if (studentId) {
+        const s = state.students.find(x => x.id === studentId);
+        if (!s) return;
+        document.getElementById('student-modal-title').textContent = 'Edit Student';
+        document.getElementById('stu-id').value = s.id;
+        document.getElementById('stu-name').value = s.name;
+        document.getElementById('stu-parent').value = s.parent || '';
+        document.getElementById('stu-phone').value = s.phone || '';
+        document.getElementById('stu-subject').value = s.subject || '';
+        document.getElementById('stu-mode').value = s.mode;
+        document.getElementById('stu-day').value = s.day;
+        document.getElementById('stu-time').value = s.time;
+        document.getElementById('stu-duration').value = s.duration || 60;
+        document.getElementById('stu-rate').value = s.rate || 0;
+        document.getElementById('stu-billing').value = s.billing || 'billable';
+        document.getElementById('stu-status').value = s.status || 'Active';
+        document.getElementById('stu-notes').value = s.notes || '';
+      } else {
+        document.getElementById('student-modal-title').textContent = 'Add New Student';
+        document.getElementById('stu-id').value = '';
+      }
+      openModal('student-modal');
+    }
+
+    document.getElementById('student-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('stu-id').value || ('stu_' + Date.now());
+      const payload = {
+        id,
+        name: document.getElementById('stu-name').value.trim(),
+        parent: document.getElementById('stu-parent').value.trim(),
+        phone: document.getElementById('stu-phone').value.trim(),
+        subject: document.getElementById('stu-subject').value.trim() || 'Tuition',
+        mode: document.getElementById('stu-mode').value,
+        day: Number(document.getElementById('stu-day').value),
+        time: document.getElementById('stu-time').value,
+        duration: Number(document.getElementById('stu-duration').value) || 60,
+        rate: Number(document.getElementById('stu-rate').value) || 0,
+        billing: document.getElementById('stu-billing').value,
+        status: document.getElementById('stu-status').value,
+        notes: document.getElementById('stu-notes').value.trim()
+      };
+      const idx = state.students.findIndex(s => s.id === id);
+      if (idx >= 0) state.students[idx] = payload;
+      else state.students.push(payload);
+      await saveState();
+      closeModal('student-modal');
+      renderAll();
+      showToast(idx >= 0 ? 'Student updated & saved' : 'Student added & saved');
+    });
+
+    async function toggleStudentStatus(id) {
+      const s = state.students.find(x => x.id === id);
+      if (!s) return;
+      s.status = s.status === 'Active' ? 'Paused' : 'Active';
+      await saveState();
+      renderAll();
+      showToast(`${s.name} marked ${s.status}`);
+    }
+
+    async function deleteStudent(id) {
+      const s = state.students.find(x => x.id === id);
+      if (!s) return;
+      state.students = state.students.filter(x => x.id !== id);
+      await saveState();
+      renderAll();
+      showToast(`${s.name} removed`);
+    }
+
+    function viewStudentSchedule(id) {
+      document.getElementById('calendar-student-filter').value = id;
+      switchView('calendar');
+    }
+
+    function openSessionModal(studentId, origDate, isOneOff, oneOffId) {
+      const sessions = generateSessionsForMonth(currentYear, currentMonth);
+      const ses = isOneOff
+        ? state.oneOffSessions.find(o => o.id === oneOffId)
+        : sessions.find(s => s.studentId === studentId && s.origDate === origDate && !s.isOneOff);
+      const stu = state.students.find(s => s.id === studentId);
+      if (!ses || !stu) return;
+
+      document.getElementById('session-modal-title').textContent = stu.name;
+      document.getElementById('session-modal-sub').textContent = `${stu.mode} · ${isOneOff ? 'One-Off Class' : 'Recurring Session'}`;
+      document.getElementById('ses-student-id').value = studentId;
+      document.getElementById('ses-orig-date').value = origDate;
+      document.getElementById('ses-is-oneoff').value = isOneOff ? '1' : '0';
+      document.getElementById('ses-oneoff-id').value = oneOffId || '';
+      document.getElementById('ses-status').value = ses.status || 'Scheduled';
+      document.getElementById('ses-date').value = ses.date;
+      document.getElementById('ses-time').value = ses.time;
+      document.getElementById('ses-notes').value = ses.notes || '';
+
+      const delBtn = document.getElementById('ses-delete-btn');
+      if (isOneOff || ses.hasOverride) {
+        delBtn.classList.remove('hidden');
+        delBtn.textContent = isOneOff ? 'Delete One-Off' : 'Reset to Default';
+      } else {
+        delBtn.classList.add('hidden');
+      }
+      openModal('session-modal');
+    }
+
+    document.getElementById('session-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const studentId = document.getElementById('ses-student-id').value;
+      const origDate = document.getElementById('ses-orig-date').value;
+      const isOneOff = document.getElementById('ses-is-oneoff').value === '1';
+      const oneOffId = document.getElementById('ses-oneoff-id').value;
+
+      const updated = {
+        status: document.getElementById('ses-status').value,
+        date: document.getElementById('ses-date').value,
+        time: document.getElementById('ses-time').value,
+        notes: document.getElementById('ses-notes').value.trim()
+      };
+
+      if (isOneOff) {
+        const oo = state.oneOffSessions.find(o => o.id === oneOffId);
+        if (oo) Object.assign(oo, updated);
+      } else {
+        state.sessionOverrides[`${studentId}_${origDate}`] = updated;
+      }
+      await saveState();
+      closeModal('session-modal');
+      renderAll();
+      showToast('Session updated & saved');
+    });
+
+    async function deleteSessionOverrideOrOneOff() {
+      const studentId = document.getElementById('ses-student-id').value;
+      const origDate = document.getElementById('ses-orig-date').value;
+      const isOneOff = document.getElementById('ses-is-oneoff').value === '1';
+      const oneOffId = document.getElementById('ses-oneoff-id').value;
+
+      if (isOneOff) {
+        state.oneOffSessions = state.oneOffSessions.filter(o => o.id !== oneOffId);
+      } else {
+        delete state.sessionOverrides[`${studentId}_${origDate}`];
+      }
+      await saveState();
+      closeModal('session-modal');
+      renderAll();
+      showToast(isOneOff ? 'One-off session deleted' : 'Session reset to default');
+    }
+
+    async function quickMarkCompleted(studentId, origDate, isOneOff, oneOffId) {
+      if (isOneOff) {
+        const oo = state.oneOffSessions.find(o => o.id === oneOffId);
+        if (oo) oo.status = 'Completed';
+      } else {
+        const key = `${studentId}_${origDate}`;
+        const prev = state.sessionOverrides[key] || {};
+        state.sessionOverrides[key] = { ...prev, status: 'Completed' };
+      }
+      await saveState();
+      renderAll();
+      showToast('Marked as completed');
+    }
+
+    function openOneOffModal(isLogToday = false) {
+      document.getElementById('oneoff-modal-title').textContent = isLogToday ? "Log Today's Session" : 'Add One-Off / Replacement Class';
+      document.getElementById('oneoff-date').value = formatDateISO(new Date());
+      document.getElementById('oneoff-status').value = isLogToday ? 'Completed' : 'Scheduled';
+      document.getElementById('oneoff-notes').value = '';
+      openModal('oneoff-modal');
+    }
+
+    document.getElementById('oneoff-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      state.oneOffSessions.push({
+        id: 'oo_' + Date.now(),
+        studentId: document.getElementById('oneoff-student-id').value,
+        date: document.getElementById('oneoff-date').value,
+        time: document.getElementById('oneoff-time').value,
+        status: document.getElementById('oneoff-status').value || 'Scheduled',
+        notes: document.getElementById('oneoff-notes').value.trim() || 'Replacement Class'
+      });
+      await saveState();
+      closeModal('oneoff-modal');
+      renderAll();
+      showToast('Session saved');
+    });
+
+    // =========================================================================
+    // SETTINGS & BACKUP
+    // =========================================================================
+    function renderSettingsForm() {
+      const s = state.settings;
+      document.getElementById('set-business-name').value = s.businessName || '';
+      document.getElementById('set-tutor-name').value = s.tutorName || '';
+      document.getElementById('set-tutor-phone').value = s.tutorPhone || '';
+      document.getElementById('set-bank-name').value = s.bankName || '';
+      document.getElementById('set-account-number').value = s.accountNumber || '';
+      document.getElementById('set-account-holder').value = s.accountHolder || '';
+      document.getElementById('set-payment-note').value = s.paymentNote || '';
+      document.getElementById('set-tg-token').value = s.telegramToken || '';
+      document.getElementById('set-tg-chat-id').value = s.telegramChatId || '';
+      document.getElementById('set-wa-schedule').value = s.waScheduleTemplate || '';
+      document.getElementById('set-wa-invoice').value = s.waInvoiceTemplate || '';
+    }
+
+    async function saveSettings() {
+      state.settings = {
+        businessName: document.getElementById('set-business-name').value.trim() || '4K+ Education',
+        tutorName: document.getElementById('set-tutor-name').value.trim() || 'Tutor',
+        tutorPhone: document.getElementById('set-tutor-phone').value.trim(),
+        bankName: document.getElementById('set-bank-name').value.trim(),
+        accountNumber: document.getElementById('set-account-number').value.trim(),
+        accountHolder: document.getElementById('set-account-holder').value.trim(),
+        paymentNote: document.getElementById('set-payment-note').value.trim(),
+        telegramToken: document.getElementById('set-tg-token').value.trim(),
+        telegramChatId: document.getElementById('set-tg-chat-id').value.trim(),
+        waScheduleTemplate: document.getElementById('set-wa-schedule').value,
+        waInvoiceTemplate: document.getElementById('set-wa-invoice').value
+      };
+      await saveState();
+      renderAll();
+      showToast('Settings saved');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `4k-education-backup-${formatDateISO(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.students) throw new Error('Invalid backup');
+          state = { ...getDefaultState(), ...imported, settings: { ...getDefaultState().settings, ...(imported.settings || {}) } };
+          await saveState();
+          renderAll();
+          showToast('Backup restored & saved to cloud');
+        } catch (err) {
+          showToast('Invalid JSON backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openResetConfirmModal() { openModal('reset-modal'); }
+
+    async function resetDemoData() {
+      state = getDefaultState();
+      await saveState();
+      closeModal('reset-modal');
+      renderAll();
+      showToast('Initial data restored');
+    }
+
+    // =========================================================================
+    // WHATSAPP & TELEGRAM SHARING
+    // =========================================================================
+    function openWhatsApp(phone, message) {
+      const cleanPhone = (phone || '').replace(/\D/g, '');
+      const encoded = encodeURIComponent(message);
+      const url = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encoded}`
+        : `https://api.whatsapp.com/send?text=${encoded}`;
+      window.open(url, '_blank');
+    }
+
+    function sendQuickSessionWhatsApp(studentId, date, time) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const msg = `Assalamualaikum / Hi! Friendly reminder for ${stu.name}'s ${stu.mode} tuition class on ${formatDisplayDate(date)} at ${time}. Thank you! — ${state.settings.businessName}`;
+      openWhatsApp(stu.phone, msg);
+    }
+
+    function shareStudentScheduleWhatsApp(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.studentId === studentId && s.status !== 'Cancelled');
+      const lines = sessions.map(s => `• ${formatDisplayDate(s.date)} (${s.time}) — ${s.status}`).join('\n') || 'No sessions scheduled.';
+      const msg = (state.settings.waScheduleTemplate || '')
+        .replace('{student}', stu.name)
+        .replace('{month}', mLabel)
+        .replace('{sessions}', lines);
+      openWhatsApp(stu.phone, msg);
+    }
+
+    function shareInvoiceWhatsApp(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const mk = monthKey();
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.studentId === studentId && s.status !== 'Cancelled');
+      const rec = getFeeRecord(studentId, mk);
+      const total = Math.max(0, (sessions.length * Number(stu.rate || 0)) - Number(rec.discount || 0));
+      const lines = sessions.map(s => `• ${formatDisplayDate(s.date)} (${s.time}) — RM ${stu.rate}`).join('\n') || 'No sessions.';
+      const msg = (state.settings.waInvoiceTemplate || '')
+        .replace('{student}', stu.name)
+        .replace('{month}', mLabel)
+        .replace('{sessions}', lines)
+        .replace('{total}', total.toLocaleString())
+        .replace('{payment_info}', getPaymentInfoText());
+      openWhatsApp(stu.phone, msg);
+    }
+
+    function shareCurrentScheduleWhatsApp() {
+      const filter = document.getElementById('calendar-student-filter').value;
+      if (filter !== 'All') return shareStudentScheduleWhatsApp(filter);
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.status !== 'Cancelled');
+      const lines = sessions.map(s => `• ${formatDisplayDate(s.date)} ${s.time} — ${s.studentName} (${s.mode})`).join('\n');
+      openWhatsApp('', `*${state.settings.businessName} — Master Schedule (${mLabel})*\n\n${lines}`);
+    }
+
+    async function sendTelegramMessage(text) {
+      const { telegramToken, telegramChatId } = state.settings;
+      if (!telegramToken || !telegramChatId) {
+        showToast('Please set your Telegram Bot Token & Chat ID in Settings first.', 'warning');
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: telegramChatId, text, parse_mode: 'HTML' })
+        });
+        const data = await res.json();
+        if (data.ok) showToast('Sent to Telegram!');
+        else showToast(`Telegram error: ${data.description || 'Check credentials'}`, 'error');
+      } catch (e) {
+        showToast('Failed to reach Telegram API.', 'error');
+      }
+    }
+
+    async function testTelegramConnection() {
+      await saveSettings();
+      sendTelegramMessage(`✅ <b>${escapeHtml(state.settings.businessName)}</b> dashboard connected successfully!`);
+    }
+
+    function shareCurrentScheduleTelegram() {
+      const filter = document.getElementById('calendar-student-filter').value;
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.status !== 'Cancelled' && (filter === 'All' || s.studentId === filter));
+      const title = filter === 'All' ? 'Master Schedule' : (state.students.find(s => s.id === filter)?.name + ' Schedule');
+      const lines = sessions.map(s => `• ${formatDisplayDate(s.date)} ${s.time} — ${escapeHtml(s.studentName)} (${s.mode})`).join('\n');
+      sendTelegramMessage(`<b>${escapeHtml(state.settings.businessName)} — ${title} (${mLabel})</b>\n\n${lines || 'No sessions.'}`);
+    }
+
+    function shareInvoiceTelegram(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const mk = monthKey();
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.studentId === studentId && s.status !== 'Cancelled');
+      const rec = getFeeRecord(studentId, mk);
+      const total = Math.max(0, (sessions.length * Number(stu.rate || 0)) - Number(rec.discount || 0));
+      sendTelegramMessage(`<b>Invoice Summary — ${escapeHtml(stu.name)} (${mLabel})</b>\nSessions: ${sessions.length} × RM ${stu.rate}\nDiscount: RM ${rec.discount || 0}\nTotal Due: <b>RM ${total}</b>\nStatus: ${rec.status}`);
+    }
+
+    // =========================================================================
+    // BUILT-IN PDF GENERATION (jsPDF + AutoTable)
+    // =========================================================================
+    function createBrandedDoc(title, subtitle) {
+      const { jsPDF } = window.jspdf;
+      const docPdf = new jsPDF();
+      docPdf.setFillColor(27, 67, 50);
+      docPdf.rect(0, 0, 210, 32, 'F');
+      docPdf.setFillColor(201, 162, 39);
+      docPdf.rect(0, 32, 210, 2.5, 'F');
+
+      docPdf.setTextColor(255, 255, 255);
+      docPdf.setFontSize(18);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.text(state.settings.businessName || '4K+ Education', 14, 15);
+
+      docPdf.setFontSize(10);
+      docPdf.setFont('helvetica', 'normal');
+      docPdf.setTextColor(220, 235, 225);
+      const tutorLine = [state.settings.tutorName || 'Tutor', state.settings.tutorPhone].filter(Boolean).join(' · ');
+      docPdf.text(tutorLine, 14, 23);
+
+      docPdf.setTextColor(255, 255, 255);
+      docPdf.setFontSize(13);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.text(title, 196, 15, { align: 'right' });
+
+      docPdf.setFontSize(9.5);
+      docPdf.setFont('helvetica', 'normal');
+      docPdf.text(subtitle, 196, 23, { align: 'right' });
+      return docPdf;
+    }
+
+    function exportInvoicePDF(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const mk = monthKey();
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => s.studentId === studentId && s.status !== 'Cancelled');
+      const rec = getFeeRecord(studentId, mk);
+      const subtotal = sessions.length * Number(stu.rate || 0);
+      const discount = Number(rec.discount || 0);
+      const total = Math.max(0, subtotal - discount);
+
+      const docPdf = createBrandedDoc('INVOICE', mLabel);
+      docPdf.setTextColor(26, 29, 26);
+      docPdf.setFontSize(11);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.text(`Billed To: ${stu.name}`, 14, 46);
+      docPdf.setFont('helvetica', 'normal');
+      docPdf.setFontSize(9.5);
+      if (stu.parent) docPdf.text(`Parent: ${stu.parent}`, 14, 52);
+      docPdf.text(`Mode: ${stu.mode}  |  Subject: ${stu.subject || 'Tuition'}`, 14, stu.parent ? 58 : 52);
+      docPdf.text(`Status: ${rec.status}${rec.paymentDate ? ' (Paid ' + rec.paymentDate + ')' : ''}`, 196, 46, { align: 'right' });
+
+      docPdf.autoTable({
+        startY: 66,
+        head: [['#', 'Date', 'Time', 'Status', 'Rate (RM)']],
+        body: sessions.map((s, i) => [i + 1, formatDisplayDate(s.date), s.time, s.status, Number(stu.rate).toFixed(2)]),
+        headStyles: { fillColor: [27, 67, 50] },
+        alternateRowStyles: { fillColor: [248, 250, 249] },
+        styles: { fontSize: 9.5 }
+      });
+
+      let y = docPdf.lastAutoTable.finalY + 10;
+      docPdf.setFontSize(10);
+      docPdf.text(`Subtotal (${sessions.length} sessions):`, 140, y);
+      docPdf.text(`RM ${subtotal.toFixed(2)}`, 196, y, { align: 'right' });
+      if (discount > 0) {
+        y += 6;
+        docPdf.text(`Discount / Adjustment:`, 140, y);
+        docPdf.text(`- RM ${discount.toFixed(2)}`, 196, y, { align: 'right' });
+      }
+      y += 8;
+      docPdf.setFontSize(12);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.setTextColor(27, 67, 50);
+      docPdf.text(`Total Due:`, 140, y);
+      docPdf.text(`RM ${total.toFixed(2)}`, 196, y, { align: 'right' });
+
+      y += 16;
+      docPdf.setFillColor(253, 246, 227);
+      docPdf.setDrawColor(201, 162, 39);
+      docPdf.roundedRect(14, y, 182, 32, 3, 3, 'FD');
+      docPdf.setTextColor(26, 29, 26);
+      docPdf.setFontSize(9.5);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.text('Payment Information', 20, y + 8);
+      docPdf.setFont('helvetica', 'normal');
+      const payLines = getPaymentInfoText().split('\n');
+      payLines.slice(0, 4).forEach((ln, idx) => docPdf.text(ln, 20, y + 14 + idx * 5));
+
+      docPdf.save(`Invoice-${stu.name.replace(/\s+/g,'_')}-${mk}.pdf`);
+      showToast(`Invoice PDF downloaded for ${stu.name}`);
+    }
+
+    function exportSchedulePDF() {
+      const filter = document.getElementById('calendar-student-filter').value;
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const title = filter === 'All' ? 'MASTER SCHEDULE' : 'STUDENT SCHEDULE';
+      const subtitle = filter === 'All' ? mLabel : `${state.students.find(s => s.id === filter)?.name || ''} — ${mLabel}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth).filter(s => filter === 'All' || s.studentId === filter);
+
+      const docPdf = createBrandedDoc(title, subtitle);
+      docPdf.autoTable({
+        startY: 44,
+        head: [['Date', 'Day', 'Time', 'Student', 'Mode', 'Status', 'Notes']],
+        body: sessions.map(s => [
+          formatDisplayDate(s.date),
+          DAY_NAMES[new Date(s.date + 'T00:00:00').getDay()],
+          s.time, s.studentName, s.mode, s.status, s.notes || ''
+        ]),
+        headStyles: { fillColor: [27, 67, 50] },
+        alternateRowStyles: { fillColor: [248, 250, 249] },
+        styles: { fontSize: 8.5 }
+      });
+
+      docPdf.save(`Schedule-${filter === 'All' ? 'All' : filter}-${monthKey()}.pdf`);
+      showToast('Schedule PDF downloaded');
+    }
+
+    function exportFeeSummaryPDF() {
+      const mk = monthKey();
+      const mLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const sessions = generateSessionsForMonth(currentYear, currentMonth);
+      let collected = 0, pending = 0;
+
+      const rows = state.students.filter(s => s.billing === 'billable').map(stu => {
+        const count = sessions.filter(s => s.studentId === stu.id && s.status !== 'Cancelled').length;
+        const rec = getFeeRecord(stu.id, mk);
+        const total = Math.max(0, (count * Number(stu.rate || 0)) - Number(rec.discount || 0));
+        if (rec.status === 'Paid') collected += total; else pending += total;
+        return [stu.name, count, `RM ${stu.rate}`, `RM ${rec.discount || 0}`, `RM ${total}`, rec.status, rec.paymentDate || '—', rec.method];
+      });
+
+      const docPdf = createBrandedDoc('FEE SUMMARY', mLabel);
+      docPdf.autoTable({
+        startY: 44,
+        head: [['Student', 'Sessions', 'Rate', 'Discount', 'Total Due', 'Status', 'Paid Date', 'Method']],
+        body: rows,
+        headStyles: { fillColor: [27, 67, 50] },
+        alternateRowStyles: { fillColor: [248, 250, 249] },
+        styles: { fontSize: 8.5 }
+      });
+
+      const y = docPdf.lastAutoTable.finalY + 12;
+      docPdf.setFontSize(11);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.setTextColor(27, 67, 50);
+      docPdf.text(`Total Collected: RM ${collected.toLocaleString()}`, 14, y);
+      docPdf.setTextColor(180, 120, 10);
+      docPdf.text(`Total Pending: RM ${pending.toLocaleString()}`, 196, y, { align: 'right' });
+
+      docPdf.save(`Fee-Summary-${mk}.pdf`);
+      showToast('Fee Summary PDF downloaded');
+    }
+
+    // Expose functions to window for inline HTML handlers
+    Object.assign(window, {
+      switchView, changeMonth, goToToday,
+      openModal, closeModal,
+      openStudentModal, toggleStudentStatus, deleteStudent, viewStudentSchedule,
+      openSessionModal, deleteSessionOverrideOrOneOff, quickMarkCompleted, openOneOffModal,
+      updateFeeField,
+      saveSettings, exportBackupJSON, importBackupJSON, openResetConfirmModal, resetDemoData,
+      sendQuickSessionWhatsApp, shareStudentScheduleWhatsApp, shareInvoiceWhatsApp, shareCurrentScheduleWhatsApp,
+      testTelegramConnection, shareCurrentScheduleTelegram, shareInvoiceTelegram,
+      exportInvoicePDF, exportSchedulePDF, exportFeeSummaryPDF
+    });
+
+    // Event Listeners
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.toggle('hidden');
+    });
+
+    document.getElementById('sidebar-overlay').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    });
+
+    document.getElementById('student-search').addEventListener('input', renderStudentsTable);
+    document.getElementById('student-filter-mode').addEventListener('change', renderStudentsTable);
+    document.getElementById('student-filter-billing').addEventListener('change', renderStudentsTable);
+    document.getElementById('calendar-student-filter').addEventListener('change', renderCalendar);
+
+    document.querySelectorAll('.cal-mode-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.calMode;
+        calendarModes[m] = !calendarModes[m];
+        renderCalendar();
+      });
+    });
+
+    // Boot UI immediately, then sync cloud data
+    switchView('overview');
+    initCloudStorage();
+  </script>
+</body>
+</html>
